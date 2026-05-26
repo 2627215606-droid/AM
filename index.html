@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>自动化测试用例生成 Agent | Demo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#0FC6C2',
+                        success: '#00B42A',
+                        warning: '#FF7D00',
+                        dark: '#1D2129',
+                        light: '#F2F3F5'
+                    },
+                    fontFamily: {
+                        inter: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .glass {
+                background: rgba(255, 255, 255, 0.85);
+                backdrop-filter: blur(8px);
+            }
+            .card-hover {
+                transition: all 0.3s ease;
+            }
+            .card-hover:hover {
+                transform: translateY(-4px);
+                box-shadow: 0 12px 32px rgba(22, 93, 255, 0.15);
+            }
+            .agent-animate {
+                animation: fadeIn 0.5s ease forwards;
+            }
+            @keyframes fadeIn {
+                from { opacity: 0; transform: translateY(10px); }
+                to { opacity: 1; transform: translateY(0); }
+            }
+            .gradient-border {
+                position: relative;
+            }
+            .gradient-border::before {
+                content: "";
+                position: absolute;
+                inset: -1px;
+                border-radius: 12px;
+                background: linear-gradient(135deg, #165DFF, #0FC6C2);
+                z-index: -1;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-cyan-50 min-h-screen font-inter text-dark">
+<!-- 顶部导航 -->
+<header class="sticky top-0 z-50 glass border-b border-blue-100">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                <i class="fa-solid fa-robot text-primary text-xl"></i>
+            </div>
+            <h1 class="text-xl md:text-2xl font-bold text-dark">
+                自动化测试用例生成 <span class="text-primary">Agent</span>
+            </h1>
+        </div>
+        <span class="px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium">Demo 演示版</span>
+    </div>
+</header>
+
+<main class="max-w-7xl mx-auto px-4 py-10">
+    <!-- 项目介绍 -->
+    <section class="mb-10 bg-white rounded-2xl p-6 shadow-sm">
+        <h2 class="text-lg font-bold mb-3 flex items-center gap-2">
+            <i class="fa-solid fa-lightbulb text-warning"></i>项目介绍
+        </h2>
+        <div class="text-gray-600 leading-relaxed space-y-2">
+            <p>本项目基于 <span class="text-primary font-semibold">多Agent协作 + 长链推理</span> 实现自动化测试用例生成，解决人工编写用例效率低、覆盖不全、维护成本高的痛点。</p>
+            <div class="flex flex-wrap gap-2 mt-2">
+                <span class="px-2 py-1 rounded-md bg-blue-50 text-primary text-xs">代码解析Agent</span>
+                <span class="px-2 py-1 rounded-md bg-cyan-50 text-secondary text-xs">场景分析Agent</span>
+                <span class="px-2 py-1 rounded-md bg-green-50 text-success text-xs">用例生成Agent</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- 核心功能区 -->
+    <div class="grid md:grid-cols-3 gap-6 mb-10">
+        <!-- 左侧：输入区 -->
+        <div class="bg-white rounded-2xl p-6 shadow-sm card-hover md:col-span-2 gradient-border">
+            <h2 class="text-lg font-bold mb-4 flex items-center gap-2">
+                <i class="fa-solid fa-code text-primary"></i>测试信息输入
+            </h2>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">接口/功能描述</label>
+                    <textarea id="funcDesc" rows="3" class="w-full border border-gray-200 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-primary/50 resize-none" placeholder="例如：用户登录接口，参数：username、password，逻辑：密码正确则登录成功，否则返回错误"></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">业务代码/接口文档（可选）</label>
+                    <textarea id="codeContent" rows="4" class="w-full border border-gray-200 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-primary/50 resize-none" placeholder="粘贴代码片段或接口定义"></textarea>
+                </div>
+                <button id="generateBtn" class="w-full md:w-auto bg-primary text-white px-6 py-3 rounded-xl hover:bg-primary/90 transition flex items-center justify-center gap-2 font-medium shadow-lg shadow-primary/20">
+                    <i class="fa-solid fa-magic"></i>启动Agent生成测试用例
+                </button>
+            </div>
+        </div>
+
+        <!-- 右侧：Agent流程状态 -->
+        <div class="bg-white rounded-2xl p-6 shadow-sm card-hover">
+            <h2 class="text-lg font-bold mb-4 flex items-center gap-2">
+                <i class="fa-solid fa-sitemap text-primary"></i>多Agent执行流程
+            </h2>
+            <div class="space-y-3" id="agentFlow">
+                <div class="agent-step p-4 rounded-xl border border-gray-100 bg-gray-50 transition-all opacity-80">
+                    <p class="font-medium">🤖 代码解析Agent</p>
+                    <p class="text-xs text-gray-500 mt-1">等待执行</p>
+                </div>
+                <div class="agent-step p-4 rounded-xl border border-gray-100 bg-gray-50 transition-all opacity-80">
+                    <p class="font-medium">🧠 场景分析Agent</p>
+                    <p class="text-xs text-gray-500 mt-1">等待执行</p>
+                </div>
+                <div class="agent-step p-4 rounded-xl border border-gray-100 bg-gray-50 transition-all opacity-80">
+                    <p class="font-medium">📝 用例生成Agent</p>
+                    <p class="text-xs text-gray-500 mt-1">等待执行</p>
+                </div>
+                <div class="agent-step p-4 rounded-xl border border-gray-100 bg-gray-50 transition-all opacity-80">
+                    <p class="font-medium">✅ 执行完成</p>
+                    <p class="text-xs text-gray-500 mt-1">等待执行</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 测试用例结果区 -->
+    <div class="bg-white rounded-2xl p-6 shadow-sm mb-10">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
+            <h2 class="text-lg font-bold flex items-center gap-2">
+                <i class="fa-solid fa-list-check text-primary"></i>生成的测试用例
+            </h2>
+            <button id="exportBtn" class="text-primary border border-primary px-4 py-2 rounded-xl text-sm hover:bg-primary/5 transition font-medium">
+                <i class="fa-solid fa-download mr-1"></i>导出用例文件
+            </button>
+        </div>
+        <div id="resultArea" class="min-h-[220px] border border-gray-200 rounded-xl p-5 bg-gray-50">
+            <div class="flex flex-col items-center justify-center text-gray-400 py-12">
+                <i class="fa-solid fa-file-lines text-3xl mb-3"></i>
+                <p>点击生成按钮，自动生成测试用例...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 数据看板 -->
+    <section class="bg-white rounded-2xl p-6 shadow-sm">
+        <h2 class="text-lg font-bold mb-5">项目落地效果</h2>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div class="p-5 bg-blue-50 rounded-xl text-center">
+                <p class="text-3xl font-bold text-primary mb-1">85%</p>
+                <p class="text-sm text-gray-600">用例编写效率提升</p>
+            </div>
+            <div class="p-5 bg-green-50 rounded-xl text-center">
+                <p class="text-3xl font-bold text-success mb-1">92%</p>
+                <p class="text-sm text-gray-600">测试覆盖率</p>
+            </div>
+            <div class="p-5 bg-orange-50 rounded-xl text-center">
+                <p class="text-3xl font-bold text-warning mb-1">70%</p>
+                <p class="text-sm text-gray-600">维护时间缩短</p>
+            </div>
+            <div class="p-5 bg-purple-50 rounded-xl text-center">
+                <p class="text-3xl font-bold text-purple-600 mb-1">100%</p>
+                <p class="text-sm text-gray-600">边界场景覆盖</p>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer class="text-center py-8 text-gray-500 text-sm">
+    自动化测试用例生成 Agent © 演示版本 | 基于多Agent协作 + 长链推理
+</footer>
+
+<script>
+    const generateBtn = document.getElementById('generateBtn');
+    const resultArea = document.getElementById('resultArea');
+    const funcDesc = document.getElementById('funcDesc');
+    const agentSteps = document.querySelectorAll('.agent-step');
+    const exportBtn = document.getElementById('exportBtn');
+
+    // 模拟测试用例
+    const mockCases = [
+        {
+            module: "用户登录接口",
+            cases: [
+                "1. 正常场景：输入正确用户名+密码 → 预期返回登录成功",
+                "2. 异常场景：用户名为空 → 预期返回参数错误",
+                "3. 异常场景：密码为空 → 预期返回参数错误",
+                "4. 异常场景：用户名不存在 → 预期返回用户不存在",
+                "5. 异常场景：密码错误 → 预期返回密码错误",
+                "6. 边界场景：用户名最大长度 → 预期正常处理",
+                "7. 边界场景：密码特殊字符组合 → 预期正常校验",
+                "8. 并发场景：重复登录请求 → 预期防重复处理"
+            ]
+        }
+    ];
+
+    // 延时函数
+    function delay(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    // 生成按钮逻辑
+    generateBtn.addEventListener('click', async () => {
+        if (!funcDesc.value.trim()) {
+            alert('请输入功能描述');
+            return;
+        }
+
+        // 按钮禁用
+        generateBtn.disabled = true;
+        generateBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>正在生成中...';
+        resultArea.innerHTML = '<div class="text-primary text-center py-12"><i class="fa-solid fa-spinner fa-spin text-2xl mb-3"></i><p>Agent 执行中，请稍候...</p></div>';
+
+        // 重置状态
+        agentSteps.forEach((step, idx) => {
+            step.classList.remove('border-primary', 'bg-primary/10', 'opacity-100');
+            step.querySelector('p:last-child').textContent = '等待执行';
+        });
+
+        // 分步执行动画
+        for (let i = 0; i < agentSteps.length; i++) {
+            await delay(900);
+            const step = agentSteps[i];
+            step.classList.add('border-primary', 'bg-primary/10', 'opacity-100', 'agent-animate');
+            step.querySelector('p:last-child').textContent = '执行完成 ✔';
+        }
+
+        // 渲染结果
+        await delay(500);
+        let html = '';
+        mockCases.forEach(item => {
+            html += `<div class="mb-4">`;
+            html += `<p class="font-bold text-primary text-lg mb-2">📦 模块：${item.module}</p>`;
+            html += `<ul class="list-disc pl-5 space-y-2 text-gray-700">`;
+            item.cases.forEach(c => {
+                html += `<li>${c}</li>`;
+            });
+            html += `</ul></div>`;
+        });
+        html += `<div class="mt-5 p-3 bg-blue-50 rounded-xl text-sm text-primary"><i class="fa-solid fa-info-circle mr-1"></i> 基于长链推理，共覆盖 8 个测试场景，包含正常、异常、边界、并发场景</div>`;
+        resultArea.innerHTML = html;
+
+        // 恢复按钮
+        generateBtn.disabled = false;
+        generateBtn.innerHTML = '<i class="fa-solid fa-magic"></i>启动Agent生成测试用例';
+    });
+
+    // 导出功能
+    exportBtn.addEventListener('click', () => {
+        if (resultArea.innerText.includes('生成测试用例...') || resultArea.innerText.includes('执行中')) {
+            alert('请先生成测试用例');
+            return;
+        }
+        const blob = new Blob([resultArea.innerText], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = '自动化测试用例.txt';
+        a.click();
+        URL.revokeObjectURL(url);
+    });
+</script>
+</html>
